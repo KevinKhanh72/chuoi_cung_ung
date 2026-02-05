@@ -1,0 +1,39 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-526016018e5cff066153fa0d21f6585ae21214b0",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "userSourceNameMap": {
+    "contracts/SupplyChain.sol": "project/contracts/SupplyChain.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/SupplyChain.sol": {
+        "content": "// SPDX-License-Identifier: MIT\r\npragma solidity ^0.8.20;\r\n\r\ncontract SupplyChain {\r\n\r\n    // ====== ENUM TRẠNG THÁI ======\r\n    enum Status {\r\n        CREATED,\r\n        SHIPPED,\r\n        RECEIVED\r\n    }\r\n\r\n    // ====== STRUCT LỊCH SỬ ======\r\n    struct History {\r\n        Status status;        // Trạng thái\r\n        address updatedBy;    // Ai cập nhật\r\n        uint256 timestamp;    // Thời gian\r\n    }\r\n\r\n    // ====== STRUCT SẢN PHẨM ======\r\n    struct Product {\r\n        uint256 id;\r\n        string name;\r\n        Status currentStatus;\r\n        History[] history;\r\n    }\r\n\r\n    // ====== BIẾN LƯU TRỮ ======\r\n    uint256 public productCount;\r\n    mapping(uint256 => Product) private products;\r\n\r\n    // ====== EVENT (để debug & log) ======\r\n    event ProductCreated(uint256 productId, string name);\r\n    event ProductShipped(uint256 productId);\r\n    event ProductReceived(uint256 productId);\r\n\r\n    // ====== 1️⃣ TẠO SẢN PHẨM (MANUFACTURER) ======\r\n    function createProduct(string memory _name) public {\r\n        productCount++;\r\n\r\n        Product storage p = products[productCount];\r\n        p.id = productCount;\r\n        p.name = _name;\r\n        p.currentStatus = Status.CREATED;\r\n\r\n        p.history.push(\r\n            History({\r\n                status: Status.CREATED,\r\n                updatedBy: msg.sender,\r\n                timestamp: block.timestamp\r\n            })\r\n        );\r\n\r\n        emit ProductCreated(productCount, _name);\r\n    }\r\n\r\n    // ====== 2️⃣ SHIPPER CẬP NHẬT VẬN CHUYỂN ======\r\n    function shipProduct(uint256 _productId) public {\r\n        Product storage p = products[_productId];\r\n\r\n        require(p.id != 0, \"Product does not exist\");\r\n        require(p.currentStatus == Status.CREATED, \"Invalid status\");\r\n\r\n        p.currentStatus = Status.SHIPPED;\r\n        p.history.push(\r\n            History({\r\n                status: Status.SHIPPED,\r\n                updatedBy: msg.sender,\r\n                timestamp: block.timestamp\r\n            })\r\n        );\r\n\r\n        emit ProductShipped(_productId);\r\n    }\r\n\r\n    // ====== 3️⃣ CỬA HÀNG NHẬN HÀNG ======\r\n    function receiveProduct(uint256 _productId) public {\r\n        Product storage p = products[_productId];\r\n\r\n        require(p.id != 0, \"Product does not exist\");\r\n        require(p.currentStatus == Status.SHIPPED, \"Invalid status\");\r\n\r\n        p.currentStatus = Status.RECEIVED;\r\n        p.history.push(\r\n            History({\r\n                status: Status.RECEIVED,\r\n                updatedBy: msg.sender,\r\n                timestamp: block.timestamp\r\n            })\r\n        );\r\n\r\n        emit ProductReceived(_productId);\r\n    }\r\n\r\n    // ====== 4️⃣ LẤY THÔNG TIN SẢN PHẨM (CHO WEB) ======\r\n    function getProduct(uint256 _productId)\r\n        public\r\n        view\r\n        returns (uint256, string memory, Status)\r\n    {\r\n        Product storage p = products[_productId];\r\n        require(p.id != 0, \"Product does not exist\");\r\n\r\n        return (p.id, p.name, p.currentStatus);\r\n    }\r\n\r\n    // ====== 5️⃣ LẤY SỐ BƯỚC LỊCH SỬ ======\r\n    function getHistoryCount(uint256 _productId)\r\n        public\r\n        view\r\n        returns (uint256)\r\n    {\r\n        return products[_productId].history.length;\r\n    }\r\n\r\n    // ====== 6️⃣ LẤY CHI TIẾT 1 BƯỚC LỊCH SỬ ======\r\n    function getHistoryByIndex(uint256 _productId, uint256 _index)\r\n        public\r\n        view\r\n        returns (Status, address, uint256)\r\n    {\r\n        History storage h = products[_productId].history[_index];\r\n        return (h.status, h.updatedBy, h.timestamp);\r\n    }\r\n}\r\n"
+      }
+    }
+  }
+}
